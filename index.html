@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WanderAI – 3D Smart Travel Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060814;
+      --surface: rgba(16, 24, 51, 0.75);
+      --surface-strong: rgba(255,255,255,0.07);
+      --text: #f7f8ff;
+      --muted: #a7a9c3;
+      --accent: #8b5cf6;
+      --accent-soft: #7c3aed33;
+      --shadow: 0 32px 90px rgba(0,0,0,0.22);
+      --radius: 32px;
+      --border: rgba(255,255,255,0.12);
+    }
+
+    .light {
+      --bg: #f4f7ff;
+      --surface: rgba(255,255,255,0.72);
+      --surface-strong: rgba(255,255,255,0.92);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #5b21b6;
+      --accent-soft: rgba(167, 139, 250, 0.18);
+      --shadow: 0 24px 65px rgba(15, 23, 42, 0.14);
+      --border: rgba(15,23,42,0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(99,102,241,0.18), transparent 20%),
+                  radial-gradient(circle at bottom right, rgba(59,130,246,0.12), transparent 25%),
+                  var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(140deg, transparent, rgba(255,255,255,0.05), transparent);
+      pointer-events: none;
+      mix-blend-mode: screen;
+      z-index: 1;
+    }
+
+    body.light::before {
+      mix-blend-mode: multiply;
+    }
+
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      z-index: 9999;
+      color: var(--text);
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+      flex-direction: column;
+    }
+
+    .loader-ring {
+      width: 96px;
+      height: 96px;
+      border: 6px solid rgba(255,255,255,0.08);
+      border-top: 6px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 1.7s linear infinite;
+      margin-bottom: 24px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .container {
+      position: relative;
+      width: min(1240px, calc(100% - 32px));
+      margin: 0 auto;
+      z-index: 2;
+    }
+
+    .topbar {
+      position: fixed;
+      inset: 0 auto auto 0;
+      right: 24px;
+      left: 24px;
+      top: 24px;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 28px;
+      border-radius: 24px;
+      background: rgba(10,14,34,0.55);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transition: background 0.35s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      font-size: 0.92rem;
+    }
+
+    .brand span {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      box-shadow: 0 20px 40px rgba(124,58,237,0.26);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .nav-actions button,
+    .nav-actions a {
+      border: 0;
+      outline: none;
+      cursor: pointer;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      backdrop-filter: blur(18px);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .nav-actions button:hover,
+    .nav-actions a:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      align-items: center;
+      padding: 140px 0 80px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #1e3a8a 0%, #14b8a6 100%);
+      z-index: -3;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6,8,20,0.28), rgba(6,8,20,0.88));
+      z-index: -2;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-copy {
+      max-width: 620px;
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 36px;
+      padding: 48px;
+      background: rgba(5, 10, 28, 0.55);
+      box-shadow: var(--shadow);
+      animation: fadeInUp 1s ease both;
+    }
+
+    .hero-copy p {
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      font-size: 0.81rem;
+      color: #c7d2fe;
+      margin-bottom: 18px;
+    }
+
+    .hero-copy h1 {
+      font-size: clamp(3rem, 5vw, 4.6rem);
+      line-height: 0.98;
+      letter-spacing: -0.06em;
+      margin-bottom: 22px;
+      max-width: 540px;
+    }
+
+    .hero-copy h1 span {
+      color: #c4b5fd;
+      text-shadow: 0 18px 50px rgba(124,58,237,0.24);
+    }
+
+    .hero-copy .hero-text {
+      font-size: 1.05rem;
+      line-height: 1.9;
+      color: var(--muted);
+      margin-bottom: 30px;
+    }
+
+    .hero-copy .hero-actions {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .hero-copy .hero-actions button {
+      padding: 16px 28px;
+      min-width: 180px;
+      font-size: 1rem;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #8b5cf6, #4f46e5);
+      box-shadow: 0 24px 60px rgba(99,102,241,0.28);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.3s ease, filter 0.3s ease;
+    }
+
+    .hero-copy .hero-actions button:hover {
+      transform: translateY(-3px) scale(1.01);
+      filter: brightness(1.05);
+    }
+
+    .hero-metrics {
+      display: grid;
+      gap: 24px;
+      padding: 28px;
+      border-radius: 32px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02), var(--shadow);
+      backdrop-filter: blur(22px);
+      animation: fadeIn 1.2s ease 0.4s both;
+    }
+
+    .hero-metrics .metric {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hero-metrics .metric strong {
+      font-size: 1.45rem;
+      display: block;
+    }
+
+    .hero-metrics .metric span {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hero-visual {
+      position: relative;
+      min-height: 600px;
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      animation: fadeInUp 1s ease 0.12s both;
+    }
+
+    .hero-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.04);
+      transition: transform 1.2s ease;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .hero-visual:hover img {
+      transform: scale(1.08);
+    }
+
+    .flight-path {
+      position: absolute;
+      top: 42%;
+      left: -140px;
+      width: 160px;
+      height: 160px;
+      pointer-events: none;
+      animation: fly 10s linear infinite;
+      z-index: 10;
+    }
+
+    .flight-path::before {
+      content: '✈️';
+      position: absolute;
+      width: 100%;
+      font-size: 2.3rem;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 14px 32px rgba(0,0,0,0.35);
+      transform: rotate(15deg);
+      animation: floatPlane 3s ease-in-out infinite;
+    }
+
+    @keyframes fly {
+      0% { transform: translate(-180px, -30px) rotate(0deg); }
+      50% { transform: translate(820px, -70px) rotate(8deg); }
+      100% { transform: translate(-180px, -30px) rotate(0deg); }
+    }
+
+    @keyframes floatPlane {
+      0%,100% { transform: translateY(0) rotate(15deg); }
+      50% { transform: translateY(-12px) rotate(15deg); }
+    }
+
+    .section {
+      position: relative;
+      padding: 90px 0 60px;
+      z-index: 3;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .section-title h2 {
+      font-size: clamp(2rem, 2.5vw, 2.8rem);
+      letter-spacing: -0.04em;
+    }
+
+    .section-title p {
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.8;
+    }
+
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .destination-card,
+    .travel-card,
+    .experience-card,
+    .hotel-card,
+    .place-card,
+    .food-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 32px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+      cursor: pointer;
+    }
+
+    .destination-card:hover,
+    .travel-card:hover,
+    .experience-card:hover,
+    .hotel-card:hover,
+    .place-card:hover,
+    .food-card:hover {
+      transform: translateY(-10px) scale(1.008);
+      border-color: rgba(255,255,255,0.24);
+      box-shadow: 0 40px 100px rgba(0,0,0,0.24);
+    }
+
+    .destination-card img,
+    .hotel-card img,
+    .place-card img,
+    .food-card img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .destination-card .content,
+    .hotel-card .content,
+    .place-card .content,
+    .food-card .content {
+      padding: 24px;
+    }
+
+    .destination-card h3,
+    .hotel-card h3,
+    .place-card h3,
+    .food-card h3 {
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+    }
+
+    .destination-card p,
+    .hotel-card p,
+    .place-card p,
+    .food-card p {
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 0.95rem;
+    }
+
+    .destination-card .pill,
+    .hotel-card .pill,
+    .place-card .pill,
+    .food-card .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 0.86rem;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .destination-card.active {
+      background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(59,130,246,0.18));
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .destination-card .overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 20%, rgba(0,0,0,0.33));
+      pointer-events: none;
+    }
+
+    .destination-card h3 {
+      position: relative;
+      z-index: 1;
+    }
+
+    .destination-card .select-label {
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      background: rgba(255,255,255,0.12);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      color: #fff;
+      z-index: 1;
+    }
+
+    .hero-news {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 32px;
+    }
+
+    .hero-news .news-card {
+      border-radius: 24px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.3s ease;
+    }
+
+    .hero-news .news-card:hover {
+      transform: translateY(-3px);
+      background: rgba(255,255,255,0.12);
+    }
+
+    .hero-news .bullet {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #4338ca, #8b5cf6);
+      box-shadow: 0 18px 34px rgba(99,102,241,0.18);
+      color: #fff;
+      font-size: 1.15rem;
+    }
+
+    .hero-news strong {
+      display: block;
+      font-size: 0.96rem;
+      margin-bottom: 4px;
+    }
+
+    .hero-news span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .section.panel {
+      padding: 0 0 90px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 32px;
+      margin-top: 36px;
+    }
+
+    .overview-panel,
+    .action-panel,
+    .memory-panel {
+      border-radius: 36px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(26px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .overview-panel {
+      padding: 32px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .overview-banner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .overview-banner strong {
+      font-size: 2rem;
+      line-height: 1.05;
+      max-width: 420px;
+    }
+
+    .overview-banner .tag {
+      padding: 12px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.12);
+      color: #eef2ff;
+      font-size: 0.9rem;
+    }
+
+    .overview-detail {
+      display: grid;
+      gap: 18px;
+    }
+
+    .overview-detail p {
+      color: var(--muted);
+      line-height: 1.85;
+    }
+
+    .overview-weather {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .weather-card {
+      border-radius: 28px;
+      padding: 22px;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .weather-card h4 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .weather-card .weather-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .weather-card span {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .plan-button {
+      margin-top: 14px;
+      width: fit-content;
+      background: linear-gradient(135deg, #4f46e5, #8b5cf6);
+      color: #fff;
+      padding: 16px 28px;
+      border-radius: 20px;
+      font-size: 1rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .plan-button:hover {
+      transform: translateY(-2px);
+    }
+
+    .itinerary-grid {
+      display: grid;
+      gap: 22px;
+    }
+
+    .itinerary-card {
+      border-radius: 28px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(59,130,246,0.05));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+      transform-style: preserve-3d;
+      perspective: 1200px;
+      transition: transform 0.35s ease;
+    }
+
+    .itinerary-card:hover {
+      transform: translateY(-10px) rotateX(1.1deg);
+    }
+
+    .itinerary-card .card-top {
+      padding: 26px 26px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .itinerary-card .day {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .itinerary-card .activity-count {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .itinerary-card ul {
+      padding: 0 26px 26px 26px;
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+
+    .itinerary-card li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .itinerary-card li::before {
+      content: '•';
+      color: #a78bfa;
+      margin-top: 6px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+    }
+
+    .gallery-slider {
+      position: relative;
+      display: grid;
+      gap: 20px;
+    }
+
+    .slider-window {
+      position: relative;
+      overflow: hidden;
+      border-radius: 32px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+    }
+
+    .slider-track {
+      display: flex;
+      gap: 16px;
+      transition: transform 0.6s ease;
+      padding: 20px;
+    }
+
+    .slider-slide {
+      min-width: 300px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+      transform: translateY(0);
+      transition: transform 0.3s ease;
+    }
+
+    .slider-slide img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .slider-slide .slide-copy {
+      padding: 18px;
+    }
+
+    .slider-slide strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .slider-slide p {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.94rem;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .slider-controls button {
+      border: none;
+      outline: none;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .slider-controls button:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.14);
+    }
+
+    .section-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .transport-strip {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+
+    .transport-card {
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 22px 20px;
+      display: grid;
+      gap: 14px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .transport-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(125, 221, 255, 0.14), transparent 35%);
+      pointer-events: none;
+    }
+
+    .transport-card .icon {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      font-size: 1.7rem;
+      background: rgba(255,255,255,0.12);
+      z-index: 1;
+    }
+
+    .transport-card strong {
+      z-index: 1;
+      font-size: 1.15rem;
+    }
+
+    .transport-card span {
+      z-index: 1;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .travel-panel {
+      margin-top: 30px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .travel-panel .travel-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .animated-vehicle {
+      position: relative;
+      height: 160px;
+      border-radius: 32px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(124,58,237,0.12));
+      border: 1px solid rgba(255,255,255,0.12);
+      display: grid;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .vehicle-path {
+      position: absolute;
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.12);
+      bottom: 38px;
+      left: 0;
+    }
+
+    .vehicle-dot {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #a78bfa;
+      top: -6px;
+      left: 0;
+      animation: drive 5s linear infinite;
+    }
+
+    .vehicle-dot::after {
+      content: attr(data-emoji);
+      position: absolute;
+      left: -12px;
+      top: -26px;
+      font-size: 1.3rem;
+    }
+
+    @keyframes drive {
+      0% { left: 4%; }
+      25% { left: 32%; }
+      50% { left: 60%; }
+      75% { left: 85%; }
+      100% { left: 4%; }
+    }
+
+    .memory-panel {
+      padding: 32px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .memory-panel strong {
+      display: block;
+      font-size: 1.55rem;
+    }
+
+    .memory-panel button {
+      width: fit-content;
+      padding: 15px 24px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #8b5cf6);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.25s ease;
+    }
+
+    .memory-panel button:hover {
+      transform: translateY(-2px);
+    }
+
+    .memory-result {
+      min-height: 150px;
+      border-radius: 28px;
+      padding: 26px;
+      background: rgba(17,24,39,0.72);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .memory-result p {
+      line-height: 1.95;
+      letter-spacing: 0.01em;
+      font-size: 1rem;
+      color: #e5e7eb;
+    }
+
+    .memory-result .cursor {
+      display: inline-block;
+      width: 1px;
+      height: 1.1em;
+      margin-left: 4px;
+      background: #c4b5fd;
+      animation: blink 1s step-start infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .footer {
+      margin: 0 auto 48px;
+      padding: 24px 0 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      position: relative;
+      z-index: 3;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.09);
+      cursor: pointer;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .theme-switch input {
+      display: none;
+    }
+
+    .toggle-track {
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.26);
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      transition: transform 0.3s ease;
+    }
+
+    .theme-switch input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(20px);
+    }
+
+    .theme-switch input:checked + .toggle-track {
+      background: rgba(124,58,237,0.8);
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 1100px) {
+      .hero-grid,
+      .dashboard,
+      .grid-2,
+      .section-row,
+      .transport-strip,
+      .travel-panel .travel-row,
+      .hero-news {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding-top: 120px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .topbar {
+        left: 16px;
+        right: 16px;
+        padding: 18px 20px;
+        border-radius: 22px;
+      }
+
+      .hero-copy,
+      .hero-visual {
+        border-radius: 28px;
+      }
+
+      .hero-copy {
+        padding: 32px;
+      }
+
+      .hero-copy h1 {
+        font-size: 2.6rem;
+      }
+
+      .section-title h2 {
+        font-size: 2rem;
+      }
+
+      .cards-row,
+      .section-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .nav-actions {
+        justify-content: flex-start;
+      }
+
+      .hero {
+        padding-top: 100px;
+      }
+
+      .hero-copy {
+        padding: 24px;
+      }
+
+      .hero-copy .hero-actions {
+        flex-direction: column;
+      }
+
+      .hero-visual {
+        min-height: 420px;
+      }
+
+      .cards-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-ring"></div>
+    <div>Designing your dream trip...</div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand"><span>✈️</span> WanderAI</div>
+    <div class="nav-actions">
+      <label class="theme-switch">
+        <input type="checkbox" id="themeToggle" />
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        <span>Dark / Light</span>
+      </label>
+      <a href="#destinations">Destinations</a>
+      <a href="#memory">Memory</a>
+    </div>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p>Immersive Travel Experience</p>
+          <h1>Explore the World <span>in a Smart Way</span></h1>
+          <div class="hero-text">WanderAI brings premium trip planning to life with interactive 3D cards, glowing visuals, and AI-inspired travel moments.</div>
+          <div class="hero-actions">
+            <button id="startJourneyBtn">Start Journey</button>
+            <button onclick="document.getElementById('destinations').scrollIntoView({behavior:'smooth'})">Discover Destinations</button>
+          </div>
+          <div class="hero-news">
+            <div class="news-card"><div class="bullet">01</div><div><strong>Smart recommendations</strong><span>Tailored itineraries in seconds.</span></div></div>
+            <div class="news-card"><div class="bullet">02</div><div><strong>AI memory</strong><span>Create emotional trip summaries.</span></div></div>
+            <div class="news-card"><div class="bullet">03</div><div><strong>Live visuals</strong><span>Dynamic destination color themes.</span></div></div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <img id="heroImage" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%231e3a8a;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%2314b8a6;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23grad)'/%3E%3Ccircle cx='600' cy='400' r='80' fill='%2306b6d4' opacity='0.3'/%3E%3C/svg%3E" alt="Travel destination" />
+          <div class="flight-path"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="destinations">
+      <div class="section-title">
+        <div>
+          <h2>Destination Selection</h2>
+          <p>Choose a dream destination and unlock a custom travel theme, imagery, and itinerary.</p>
+        </div>
+      </div>
+      <div class="cards-row" id="destinationCards"></div>
+    </section>
+
+    <section class="section panel" id="dashboardSection">
+      <div class="section-title">
+        <div>
+          <h2>Realistic Travel Dashboard</h2>
+          <p>Plan your trip with destination overview, weather, itinerary, hotels, food, and transport in one premium experience.</p>
+        </div>
+      </div>
+      <div class="dashboard">
+        <div class="overview-panel">
+          <div class="overview-banner">
+            <div>
+              <strong id="destTitle">Select a destination to begin</strong>
+              <div class="pill-tag" id="destTag">Smart Exploration</div>
+            </div>
+            <div class="tag" id="destMood">Relaxed Mode</div>
+          </div>
+          <div class="overview-detail">
+            <p id="destDescription">WanderAI crafts a travel journey with immersive visuals, flexible transport, curated hotels and local cuisine suggestions.</p>
+          </div>
+          <div class="overview-weather" id="weatherCards"></div>
+          <button class="plan-button" id="planTripBtn">Plan My Trip</button>
+        </div>
+
+        <div class="action-panel">
+          <div class="memory-panel" id="memoryPanel">
+            <strong>AI Memory Generator</strong>
+            <button id="generateMemoryBtn">Generate Travel Memory</button>
+            <div class="memory-result" id="memoryResult"><p>Your travel moment will appear here.<span class="cursor"></span></p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="section-title" style="margin-top: 40px;"><h2>Day-wise Itinerary</h2></div>
+          <div class="itinerary-grid" id="itineraryCards"></div>
+        </div>
+        <div>
+          <div class="section-title"><h2>Image Gallery</h2><p>Swipe through destination snapshots and feel the environment come alive.</p></div>
+          <div class="gallery-slider">
+            <div class="slider-window"><div class="slider-track" id="sliderTrack"></div></div>
+            <div class="slider-controls"><button id="prevSlide">‹</button><button id="nextSlide">›</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <div><h2>Famous Places</h2><p>Discover the iconic highlights for each destination with curated visuals.</p></div>
+      </div>
+      <div class="section-row" id="placesRow"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <div><h2>Hotels & Stays</h2><p>Premium hotel picks with authentic pricing, star ratings, and booking-style hover effects.</p></div>
+      </div>
+      <div class="section-row" id="hotelRow"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <div><h2>Food & Flavors</h2><p>Sample destination-special dishes with visually rich cards and local personality.</p></div>
+      </div>
+      <div class="section-row" id="foodRow"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <div><h2>Travel Experience</h2><p>Choose the perfect travel mode and feel motion from plane, car, and train animations.</p></div>
+      </div>
+      <div class="travel-panel">
+        <div class="transport-strip">
+          <div class="transport-card"><div class="icon">✈️</div><strong>Air Travel</strong><span>Fast, smart, panoramic flights.</span></div>
+          <div class="transport-card"><div class="icon">🚗</div><strong>Road Trips</strong><span>Flexible routes along scenic highways.</span></div>
+          <div class="transport-card"><div class="icon">🚆</div><strong>Train Journeys</strong><span>Comfortable rail adventures with views.</span></div>
+        </div>
+        <div class="travel-row">
+          <div class="animated-vehicle"><div class="vehicle-path"></div><div class="vehicle-dot" data-emoji="✈️"></div></div>
+          <div class="animated-vehicle"><div class="vehicle-path"></div><div class="vehicle-dot" data-emoji="🚗"></div></div>
+          <div class="animated-vehicle"><div class="vehicle-path"></div><div class="vehicle-dot" data-emoji="🚆"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">WanderAI • Crafted for premium travel judges • Interactive single-page experience</div>
+  </main>
+
+  <script>
+    // ============ DESTINATION DATA ============
+    const destinations = {
+      Goa: {
+        theme: { accent: '#ff7ce5', background: '#081120' },
+        heroImage: 'https://images.pexels.com/photos/1367192/pexels-photo-1367192.jpeg?auto=compress&cs=tinysrgb&w=1600',
+        description: 'Golden beaches, lively markets, and coastal sunsets. Perfect for a relaxing escape with vibrant culture.',
+        weather: [ { day: 'Today', icon: '☀️', temp: '29°C' }, { day: 'Tomorrow', icon: '⛅', temp: '31°C' }, { day: 'Next', icon: '🌙', temp: '27°C' } ],
+        itinerary: [
+          { day: 'Day 1', title: 'Beach sunrise & water sports', items: ['Morning yoga at Palolem', 'Jet ski along the coast', 'Sunset at Baga Beach'] },
+          { day: 'Day 2', title: 'Culture and history', items: ['Visit Fort Aguada', 'Shop at Anjuna flea market', 'Dine at beachfront café'] },
+          { day: 'Day 3', title: 'Nature and luxury', items: ['Swim at Dudhsagar Falls', 'Relax at a boutique resort', 'Evening casino drive'] }
+        ],
+        gallery: [
+          { title: 'Sunset Beach', text: 'Golden sand framed by palms.', url: 'https://images.pexels.com/photos/2398220/pexels-photo-2398220.jpeg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Goa Shores', text: 'Warm waves and vibrant nightlife.', url: 'https://images.pexels.com/photos/3621369/pexels-photo-3621369.jpeg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Ocean Breeze', text: 'Luxury cabanas and sunsets.', url: 'https://images.pexels.com/photos/1761279/pexels-photo-1761279.jpeg?auto=compress&cs=tinysrgb&w=1200' }
+        ],
+        places: [
+          { name: 'Baga Beach', desc: 'Lively beach with clubs and waves.', image: 'https://images.pexels.com/photos/1144687/pexels-photo-1144687.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Fort Aguada', desc: 'Historic sea fort with panoramic views.', image: 'https://images.pexels.com/photos/3562369/pexels-photo-3562369.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Dudhsagar Falls', desc: 'Majestic waterfall and jungle trek.', image: 'https://images.pexels.com/photos/3385550/pexels-photo-3385550.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        hotels: [
+          { name: 'Azure Bay Resort', price: '₹10,499', rating: 4.8, image: 'https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Coral Suites', price: '₹8,199', rating: 4.5, image: 'https://images.pexels.com/photos/1350789/pexels-photo-1350789.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'SeaLuxe Villas', price: '₹12,750', rating: 4.9, image: 'https://images.pexels.com/photos/1438761/pexels-photo-1438761.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        foods: [
+          { name: 'Fish Curry 🍛', desc: 'Spicy coconut curry with coastal fish.', image: 'https://images.pexels.com/photos/2097090/pexels-photo-2097090.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Prawn Balchão 🍤', desc: 'Tangy Goan prawn pickle platter.', image: 'https://images.pexels.com/photos/5737455/pexels-photo-5737455.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Vindaloo Bowl 🌶️', desc: 'Bold curry with garlic and vinegar.', image: 'https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+      },
+      Manali: {
+        theme: { accent: '#34d399', background: '#071617' },
+        heroImage: 'https://images.pexels.com/photos/2318904/pexels-photo-2318904.jpeg?auto=compress&cs=tinysrgb&w=1600',
+        description: 'Snow-draped peaks, crisp mountain air and adventure trails. Ideal for a cool, high-altitude escape.',
+        weather: [ { day: 'Today', icon: '❄️', temp: '8°C' }, { day: 'Tomorrow', icon: '⛅', temp: '10°C' }, { day: 'Next', icon: '🌨️', temp: '6°C' } ],
+        itinerary: [
+          { day: 'Day 1', title: 'Himalayan welcome', items: ['Walk through Old Manali bazaar', 'Relax at a riverside café', 'Evening campfire beneath stars'] },
+          { day: 'Day 2', title: 'Adventure day', items: ['Trek to Jogini Falls', 'Zipline through pine forest', 'Stroll in Solang Valley'] },
+          { day: 'Day 3', title: 'Cultural retreat', items: ['Visit Hadimba Temple', 'Tea tasting at local farm', 'Sunrise view of snow peaks'] }
+        ],
+        gallery: [
+          { title: 'Mountain Calm', text: 'Snowcapped ridges and blue skies.', url: 'https://images.pexels.com/photos/4534200/pexels-photo-4534200.jpeg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Valley Path', text: 'River valleys wrapped in pine.', url: 'https://images.pexels.com/photos/3771809/pexels-photo-3771809.jpeg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Peak Sunrise', text: 'Pink light on distant summits.', url: 'https://images.pexels.com/photos/3617457/pexels-photo-3617457.jpeg?auto=compress&cs=tinysrgb&w=1200' }
+        ],
+        places: [
+          { name: 'Solang Valley', desc: 'Adventure playground for paragliding.', image: 'https://images.pexels.com/photos/1619317/pexels-photo-1619317.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Hadimba Temple', desc: 'Ancient cedar shrine in the woods.', image: 'https://images.pexels.com/photos/417173/pexels-photo-417173.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Jogini Falls', desc: 'Frozen waterfall with serene trails.', image: 'https://images.pexels.com/photos/3385550/pexels-photo-3385550.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        hotels: [
+          { name: 'Alpine Retreat', price: '₹14,999', rating: 4.9, image: 'https://images.pexels.com/photos/1581921/pexels-photo-1581921.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'SnowPeak Lodge', price: '₹12,250', rating: 4.6, image: 'https://images.pexels.com/photos/2193300/pexels-photo-2193300.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Pinewood Chalet', price: '₹13,499', rating: 4.7, image: 'https://images.pexels.com/photos/221457/pexels-photo-221457.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        foods: [
+          { name: 'Sidu Bread 🥖', desc: 'Steamed spiced bread from Himachal.', image: 'https://images.pexels.com/photos/3299930/pexels-photo-3299930.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Madra Curry 🍲', desc: 'Hearty chickpea curry with yogurt.', image: 'https://images.pexels.com/photos/4061526/pexels-photo-4061526.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Thukpa Noodles 🍜', desc: 'Warm Tibetan noodle soup.', image: 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ]
+      },
+      Delhi: {
+        theme: { accent: '#f59e0b', background: '#120b16' },
+        heroImage: 'https://images.pexels.com/photos/3573357/pexels-photo-3573357.jpeg?auto=compress&cs=tinysrgb&w=1600',
+        description: 'Historic monuments, buzzing bazaars, and iconic cuisine. A city steeped in tradition and vibrant energy.',
+        weather: [ { day: 'Today', icon: '☀️', temp: '34°C' }, { day: 'Tomorrow', icon: '🌤️', temp: '32°C' }, { day: 'Next', icon: '🌃', temp: '28°C' } ],
+        itinerary: [
+          { day: 'Day 1', title: 'Historic icons', items: ['Sunrise at Qutub Minar', 'Lunch at Khan Market', 'Light and sound at Red Fort'] },
+          { day: 'Day 2', title: 'Urban pulse', items: ['Cycle rickshaw in Chandni Chowk', 'Street food tour', 'Evening rooftop lounge'] },
+          { day: 'Day 3', title: 'Modern meets heritage', items: ['Explore Humayun\'s Tomb', 'Visit India Gate', 'Premium mall stroll'] }
+        ],
+        gallery: [
+          { title: 'City Glow', text: 'Grand avenues and historic domes.', url: 'https://images.pexels.com/photos/346885/pexels-photo-346885.jpeg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Modern Pulse', text: 'Evening lights in urban Delhi.', url: 'https://images.pexels.com/photos/21014/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=1200' },
+          { title: 'Monument Day', text: 'Cultural landmarks with dramatic skies.', url: 'https://images.pexels.com/photos/158607/city-architecture-building-tower-158607.jpeg?auto=compress&cs=tinysrgb&w=1200' }
+        ],
+        places: [
+          { name: 'Qutub Minar', desc: 'Tall stone tower of Mughal grandeur.', image: 'https://images.pexels.com/photos/356830/pexels-photo-356830.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Lotus Temple', desc: 'Minimalist architecture and calm gardens.', image: 'https://images.pexels.com/photos/256541/pexels-photo-256541.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Chandni Chowk', desc: 'Historic market alive with colors and spice.', image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        hotels: [
+          { name: 'Capital Grande', price: '₹16,799', rating: 4.9, image: 'https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Royal Delhi Inn', price: '₹13,499', rating: 4.7, image: 'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Heritage Suites', price: '₹11,999', rating: 4.5, image: 'https://images.pexels.com/photos/261039/pexels-photo-261039.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ],
+        foods: [
+          { name: 'Chaat Platter 🧆', desc: 'Tangy street snacks with crisp textures.', image: 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Butter Chicken 🍗', desc: 'Creamy tomato curry and soft naan.', image: 'https://images.pexels.com/photos/2232/vegetables-italian-pizza-restaurant.jpg?auto=compress&cs=tinysrgb&w=1000' },
+          { name: 'Falooda Delight 🍧', desc: 'Cold rose-flavored dessert drink.', image: 'https://images.pexels.com/photos/302680/pexels-photo-302680.jpeg?auto=compress&cs=tinysrgb&w=1000' }
+        ]
+      }
+    };
+
+    // ============ DOM ELEMENTS ============
+    const destinationCards = document.getElementById('destinationCards');
+    const weatherCards = document.getElementById('weatherCards');
+    const itineraryCards = document.getElementById('itineraryCards');
+    const sliderTrack = document.getElementById('sliderTrack');
+    const placesRow = document.getElementById('placesRow');
+    const hotelRow = document.getElementById('hotelRow');
+    const foodRow = document.getElementById('foodRow');
+    const destTitle = document.getElementById('destTitle');
+    const destDescription = document.getElementById('destDescription');
+    const destTag = document.getElementById('destTag');
+    const destMood = document.getElementById('destMood');
+    const planTripBtn = document.getElementById('planTripBtn');
+    const generateMemoryBtn = document.getElementById('generateMemoryBtn');
+    const memoryResult = document.getElementById('memoryResult');
+    const startJourneyBtn = document.getElementById('startJourneyBtn');
+    const themeToggle = document.getElementById('themeToggle');
+
+    let activeDestination = 'Goa';
+    let currentSlide = 0;
+
+    // ============ FUNCTIONS ============
+    function createDestinationCard(name, info) {
+      const card = document.createElement('div');
+      card.className = 'destination-card';
+      const thumbSrc = info.heroImage ? info.heroImage : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"%3E%3Crect width="1200" height="800" fill="%23e2e8f0"/%3E%3C/text%3E%3C/svg%3E';
+      card.innerHTML = `
+        <div class="overlay"></div>
+        <span class="select-label">${name}</span>
+        <img class="dest-thumb" src="${thumbSrc}" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E'" style="aspect-ratio:4/3;object-fit:cover;width:100%;height:auto;display:block;">
+        <div class="content">
+          <h3>${name}</h3>
+          <p>${info.description}</p>
+          <div class="pill">Select ${name}</div>
+        </div>
+      `;
+      card.addEventListener('click', () => setActiveDestination(name, card));
+      return card;
+    }
+
+    function setActiveDestination(name, cardElement) {
+      activeDestination = name;
+      document.querySelectorAll('.destination-card').forEach(el => el.classList.remove('active'));
+      cardElement.classList.add('active');
+      const data = destinations[name];
+      destTitle.textContent = name;
+      destDescription.textContent = data.description;
+      destMood.textContent = `Stylized ${name} Journey`;
+      destTag.textContent = `${name} Edition`;
+      renderWeather(data.weather);
+      renderItinerary(data.itinerary);
+      renderGallery(data.gallery);
+      renderPlaces(data.places);
+      renderHotels(data.hotels);
+      renderFoods(data.foods);
+    }
+
+    function renderWeather(weather) {
+      weatherCards.innerHTML = weather.map(item => `
+        <div class="weather-card">
+          <div class="weather-icon">${item.icon}</div>
+          <h4>${item.day}</h4>
+          <span>${item.temp}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderItinerary(itinerary) {
+      itineraryCards.innerHTML = itinerary.map(item => `
+        <div class="itinerary-card">
+          <div class="card-top">
+            <div>
+              <div class="day">${item.day}</div>
+              <div class="activity-count">${item.items.length} exciting experiences</div>
+            </div>
+            <div>🌍</div>
+          </div>
+          <ul>${item.items.map(point => `<li>${point}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+    }
+
+    function renderGallery(gallery) {
+      sliderTrack.innerHTML = gallery.map(item => `
+        <div class="slider-slide">
+          <img src="${item.url}" alt="${item.title}" />
+          <div class="slide-copy"><strong>${item.title}</strong><p>${item.text}</p></div>
+        </div>
+      `).join('');
+      currentSlide = 0;
+      updateSlider();
+    }
+
+    function renderPlaces(places) {
+      placesRow.innerHTML = places.map(item => `
+        <div class="place-card">
+          <div class="thumb-wrap"><img src="${item.image ? item.image : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E'}" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23cbd5e1\'/%3E%3C/svg%3E'" style="width:100%;height:100%;object-fit:cover;"/></div>
+          <div class="content"><h3>${item.name}</h3><p>${item.desc}</p><div class="pill">Must visit</div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderHotels(hotels) {
+      hotelRow.innerHTML = hotels.map(item => `
+        <div class="hotel-card">
+          <div class="thumb-wrap"><img src="${item.image ? item.image : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E'}" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23cbd5e1\'/%3E%3C/svg%3E'" style="width:100%;height:100%;object-fit:cover;"/></div>
+          <div class="content"><h3>${item.name}</h3><p>${item.rating} ⭐ · ${item.price}</p><div class="pill">Book now</div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderFoods(foods) {
+      foodRow.innerHTML = foods.map(item => `
+        <div class="food-card">
+          <div class="thumb-wrap"><img src="${item.image ? item.image : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E'}" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1200 800\'%3E%3Crect width=\'1200\' height=\'800\' fill=\'%23cbd5e1\'/%3E%3C/svg%3E'" style="width:100%;height:100%;object-fit:cover;"/></div>
+          <div class="content"><h3>${item.name}</h3><p>${item.desc}</p><div class="pill">Taste local</div></div>
+        </div>
+      `).join('');
+    }
+
+    function updateSlider() {
+      const slideWidth = document.querySelector('.slider-slide')?.offsetWidth || 0;
+      const trackPosition = -(slideWidth + 16) * currentSlide;
+      sliderTrack.style.transform = `translateX(${trackPosition}px)`;
+    }
+
+    document.getElementById('prevSlide').addEventListener('click', () => {
+      const slides = document.querySelectorAll('.slider-slide').length;
+      currentSlide = (currentSlide - 1 + slides) % slides;
+      updateSlider();
+    });
+
+    document.getElementById('nextSlide').addEventListener('click', () => {
+      const slides = document.querySelectorAll('.slider-slide').length;
+      currentSlide = (currentSlide + 1) % slides;
+      updateSlider();
+    });
+
+    planTripBtn.addEventListener('click', () => {
+      document.getElementById('dashboardSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    startJourneyBtn.addEventListener('click', () => {
+      document.getElementById('destinations').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    generateMemoryBtn.addEventListener('click', () => generateMemory());
+
+    function generateMemory() {
+      const memories = {
+        Goa: `Your Goa escape becomes a vivid memory: golden mornings at the shore, lantern-lit evenings full of laughter, and a journey where every corner felt handpicked. The salty breeze carries whispers of adventure, and your heart stays forever tethered to those endless beaches where time stood still.`,
+        Manali: `Your Manali retreat unfolds as a cherished memory: crisp mountain mornings with snow-dusted peaks, cozy evenings by riverside fires, and moments of pure serenity beneath star-filled skies. The mountains witnessed your transformation, leaving impressions deeper than footprints on alpine trails.`,
+        Delhi: `Your Delhi adventure crystallizes into an unforgettable memory: the buzz of ancient bazaars, the grandeur of historic monuments bathed in sunset gold, and flavors that dance on your tongue. The city's vibrant soul pulses through your veins, a testament to the timeless blend of heritage and dreams.`
+      };
+      const memoryText = memories[activeDestination] || memories.Goa;
+      memoryResult.innerHTML = '<p></p><span class="cursor"></span>';
+      const paragraph = memoryResult.querySelector('p');
+      paragraph.textContent = '';
+      let index = 0;
+      const interval = setInterval(() => {
+        paragraph.textContent += memoryText[index] || '';
+        index += 1;
+        if (index > memoryText.length) {
+          clearInterval(interval);
+        }
+      }, 20);
+    }
+
+    function init() {
+      Object.entries(destinations).forEach(([name, data]) => {
+        const card = createDestinationCard(name, data);
+        destinationCards.appendChild(card);
+      });
+      const firstCard = destinationCards.querySelector('.destination-card');
+      if (firstCard) firstCard.click();
+      setTimeout(() => {
+        const screen = document.getElementById('loadingScreen');
+        screen.style.opacity = '0';
+        screen.style.pointerEvents = 'none';
+        setTimeout(() => screen.remove(), 600);
+      }, 1800);
+    }
+
+    themeToggle.addEventListener('change', () => {
+      if (themeToggle.checked) document.body.classList.add('light');
+      else document.body.classList.remove('light');
+    });
+
+    window.addEventListener('resize', updateSlider);
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
